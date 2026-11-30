@@ -22,17 +22,6 @@ thread_pool::~thread_pool() {
 	shutdown();
 }
 
-void thread_pool::submit(std::function<void()> task) {
-	{
-		std::lock_guard<std::mutex> lock(mutex_);
-		if (stopping_) {
-			throw std::runtime_error("thread_pool: submit after shutdown");
-		}
-		tasks_.push_back(std::move(task));
-	}
-	cv_.notify_one();
-}
-
 std::size_t thread_pool::pending() const {
 	std::lock_guard<std::mutex> lok(mutex_);
 	return tasks_.size();

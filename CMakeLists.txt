@@ -30,3 +30,7 @@ target_link_libraries(keel PRIVATE keel_core)
 # ---- 压测程序（必须用 Release 构建才有参考价值）----
 add_executable(keel_bench "bench/thread_pool_bench.cpp")
 target_link_libraries(keel_bench PRIVATE keel_core)
+
+# ---- 单元测试 ----
+add_executable(keel_tests "tests/future_test.cpp")
+target_link_libraries(keel_tests PRIVATE keel_core)
