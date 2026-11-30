@@ -14,7 +14,7 @@ thread_pool::thread_pool(std::size_t worker_count) {
 	workers_.reserve(worker_count);
 
 	for (std::size_t i = 0; i < worker_count; ++i) {
-		workers_.emplace_back(&thread_pool::worker_loop, this, i);
+		workers_.emplace_back(&thread_pool::worker_loop, this);
 	}
 }
 
@@ -52,7 +52,7 @@ void thread_pool::shutdown() {
 	workers_.clear();
 }
 
-void thread_pool::worker_loop(std::size_t id) {
+void thread_pool::worker_loop() {
 	for (;;) {
 		std::function<void()> task;
 		{
@@ -66,16 +66,14 @@ void thread_pool::worker_loop(std::size_t id) {
 			tasks_.pop_front();
 		}
 
-		std::printf(" worker %zu took a task\n", id);
-
 		try {
 			task();
 		}
 		catch (const std::exception& e) {
-			std::fprintf(stderr, " worker %zu: task threw: %s\n", id, e.what());
+			std::fprintf(stderr, " thread_pool: task threw: %s\n", e.what());
 		}
 		catch (...) {
-			std::fprintf(stderr, " worker %zu: task threw unknown exception\n", id);
+			std::fprintf(stderr, " thread_pool: task threw unknown exception\n");
 		}
 	}
 }

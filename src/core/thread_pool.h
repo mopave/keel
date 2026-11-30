@@ -26,7 +26,7 @@ public:
 	void shutdown();
 
 private:
-	void worker_loop(std::size_t id);
+	void worker_loop();
 
 	std::vector<std::thread> workers_;
 	mutable std::mutex mutex_;
