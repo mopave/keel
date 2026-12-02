@@ -1,25 +1,15 @@
-#include<chrono>
-#include<cstdio>
-#include<thread>
-
-#include"core/thread_pool.h"
+#include "core/logger.h"
 
 int main() {
-	{
-		keel::thread_pool pool(2);
+    keel::logger::instance().set_level(keel::log_level::debug);
 
-		for (int i = 1; i <= 20; ++i) {
-			pool.submit([i] {
-				std::printf("task %2d start\n", i);
-				std::this_thread::sleep_for(std::chrono::milliseconds(10));
-				std::printf("task %2d done\n", i);
-			});
-			std::this_thread::sleep_for(std::chrono::milliseconds(100));
-		}
+    KEEL_TRACE("should NOT appear (trace < debug)");
+    KEEL_DEBUG("debug msg, x={}, y={:.2f}", 42, 3.14159);
+    KEEL_INFO("info msg, name={}", "keel");
+    KEEL_WARN("warn msg, ratio={:.1f}%", 75.6);
+    KEEL_ERROR("error code={}", 500);
 
-		std::printf("pending when leaving scope: %zu\n", pool.pending());
-	}
-
-	std::printf("all done\n");
-	return 0;
+    keel::logger::instance().set_level(keel::log_level::error);
+    KEEL_INFO("should NOT appear either (info < error)");
+    KEEL_ERROR("only error and above now");
 }

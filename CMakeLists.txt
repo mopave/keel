@@ -17,6 +17,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 # 不需要在每个可执行文件上重复写一遍。
 add_library(keel_core STATIC
     "src/core/thread_pool.cpp"
+    "src/core/logger.cpp"
 )
 target_include_directories(keel_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
 target_compile_options(keel_core PUBLIC

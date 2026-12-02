@@ -7,3 +7,11 @@ out/
 # 用户级配置
 *.user
 CMakeUserPresets.json
+
+
+# 临时实验（不属于工程）
+scratch/
+
+# 编译器中间产物
+*.obj
+*.exe
