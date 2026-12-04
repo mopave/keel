@@ -35,3 +35,7 @@ target_link_libraries(keel_bench PRIVATE keel_core)
 # ---- 单元测试 ----
 add_executable(keel_tests "tests/future_test.cpp")
 target_link_libraries(keel_tests PRIVATE keel_core)
+
+# ---- 日志压测 ----
+add_executable(keel_bench_logger "bench/logger_bench.cpp")
+target_link_libraries(keel_bench_logger PRIVATE keel_core)
