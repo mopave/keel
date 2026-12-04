@@ -74,4 +74,4 @@
 
 **复现**：`cmake --build --preset x64-release` → `cmd /c "out\build\x64\Release\keel_bench_logger.exe > %TEMP%\logger_bench.txt"`
 
-**代码版本**：（提交后回填）
+**代码版本**：e89c421 (bench: 异步日志与同步写盘对比，业务线程延迟降低约 14 倍)
