@@ -1,7 +1,13 @@
 #pragma once
 
 #include <atomic>
+#include <condition_variable>
+#include <cstddef>
+#include <cstdint>
+#include <queue>
 #include <format>
+#include <mutex>
+#include <thread>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -24,14 +30,28 @@ public:
 		emit(lv, file, line, std::format(fmt, std::forward<Args>(args)...));
 	}
 
+	void shutdown();
+	std::uint64_t dropped() const;
+
 private:
-	logger() = default;
+	logger();
+	~logger();
+
 	logger(const logger&) = delete;
 	logger& operator=(const logger&) = delete;
 
 	void emit(log_level lv, const char* file, int line, std::string_view msg);
+	void backend_loop();
+
+	static constexpr std::size_t max_queue_size = 65536;
 
 	std::atomic<log_level> level_{ log_level::info };
+	std::mutex queue_mutex_;
+	std::condition_variable queue_cv_;
+	std::deque<std::string> queue_;
+	std::atomic<bool> stopping_{ false };
+	std::atomic<std::uint64_t> dropped_{ 0 };
+	std::thread backend_;   //必须最后声明
 };
 
 } //namespace keel
@@ -39,6 +59,7 @@ private:
 
 #define KEEL_LOG(lv, ...)                                                        \
     do {                                                                         \
+        /* 这一层只为“拦截参数求值”；log() 内部还会再检查一次，不能删 */       \
         if (::keel::logger::instance().enabled(lv))                              \
             ::keel::logger::instance().log((lv), __FILE__, __LINE__, __VA_ARGS__); \
     } while (0)

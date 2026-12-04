@@ -3,7 +3,7 @@
 #include <chrono>
 #include <cstdio>
 #include <ctime>
-#include <thread>
+#include <functional>
 
 namespace keel {
 
@@ -50,6 +50,14 @@ logger& logger::instance() {
     return inst;
 }
 
+logger::logger()
+    :backend_(&logger::backend_loop, this) {
+}
+
+logger::~logger() {
+    shutdown();
+}
+
 void logger::set_level(log_level lv) {
     level_.store(lv, std::memory_order_relaxed);
 }
@@ -66,12 +74,62 @@ void logger::emit(log_level lv, const char* file, int line, std::string_view msg
     const std::size_t tid = std::hash<std::thread::id>{}(std::this_thread::get_id());
 
     const std::string text = std::format("{}.{:03} [{}] [tid={}] {}:{}  {}\n",
-        time_text, ms_part,
-        level_name(lv), tid,
-        file_basename(file), line, msg);
+        time_text, ms_part, level_name(lv), tid, file_basename(file), line, msg);
 
-    std::fwrite(text.data(), 1, text.size(), stdout);
-    std::fflush(stdout);
+    {
+        std::lock_guard<std::mutex> lock(queue_mutex_);
+        if (queue_.size() >= max_queue_size) {
+            dropped_.fetch_add(1, std::memory_order_relaxed);
+            return;
+        }
+        queue_.push_back(std::move(text));
+    }
+    queue_cv_.notify_one();
+}
+
+void logger::backend_loop() {
+    std::deque<std::string> batch;
+    std::string buffer;
+
+    for (;;) {
+        {
+            std::unique_lock<std::mutex> lock(queue_mutex_);
+            queue_cv_.wait(lock, [this] {
+                return stopping_.load(std::memory_order_relaxed) || !queue_.empty(); 
+            });
+            if (queue_.empty()) {
+                break;
+            }
+            batch.swap(queue_);
+        }
+
+        buffer.clear();
+        for (const auto& line : batch) {
+            buffer += line;
+        }
+        batch.clear();
+
+        if (!buffer.empty()) {
+            std::fwrite(buffer.data(), 1, buffer.size(), stdout);
+            std::fflush(stdout);
+        }
+    }
+}
+
+// 禁止在后台线程(backend_)里调用;join自己会抛resource_deadlock_would_occur
+void logger::shutdown() {
+    bool expected = false;
+    if (!stopping_.compare_exchange_strong(expected, true)) {
+        return;
+    }
+    queue_cv_.notify_all();
+    if (backend_.joinable()) {
+        backend_.join();
+    }
+}
+
+std::uint64_t logger::dropped() const {
+    return dropped_.load(std::memory_order_relaxed);
 }
 
 } // namespace keel
