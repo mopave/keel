@@ -18,11 +18,15 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 add_library(keel_core STATIC
     "src/core/thread_pool.cpp"
     "src/core/logger.cpp"
+    "src/core/sink.cpp"
 )
 target_include_directories(keel_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
 target_compile_options(keel_core PUBLIC
     $<$<CXX_COMPILER_ID:MSVC>:/W4 /permissive- /Zc:__cplusplus /utf-8>
 )
+# 告诉 MSVC：我们有意使用 fopen/fprintf 这类"不安全"的 CRT 函数。
+# _s 版本（fopen_s）是 C11 Annex K 的东西，gcc/clang 基本不支持，用了就锁死在 Windows 上。
+target_compile_definitions(keel_core PRIVATE $<$<CXX_COMPILER_ID:MSVC>:_CRT_SECURE_NO_WARNINGS>)
 
 # ---- 服务器主程序 ----
 add_executable(keel "src/main.cpp")

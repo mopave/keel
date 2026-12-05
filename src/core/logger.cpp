@@ -1,4 +1,5 @@
 #include "core/logger.h"
+#include "core/sink.h"
 
 #include <chrono>
 #include <cstdio>
@@ -50,8 +51,9 @@ logger& logger::instance() {
     return inst;
 }
 
-logger::logger()
-    :backend_(&logger::backend_loop, this) {
+logger::logger() {
+    sinks_.push_back(std::make_unique<console_sink>());
+    backend_ = std::thread(&logger::backend_loop, this);
 }
 
 logger::~logger() {
@@ -64,6 +66,10 @@ void logger::set_level(log_level lv) {
 
 bool logger::enabled(log_level lv) const {
     return lv >= level_.load(std::memory_order_relaxed);
+}
+
+void logger::add_sink(std::unique_ptr<sink> s) {
+    sinks_.push_back(std::move(s));
 }
 
 void logger::emit(log_level lv, const char* file, int line, std::string_view msg) {
@@ -109,9 +115,13 @@ void logger::backend_loop() {
         }
         batch.clear();
 
-        if (!buffer.empty()) {
-            std::fwrite(buffer.data(), 1, buffer.size(), stdout);
-            std::fflush(stdout);
+        if (buffer.empty()) {
+            continue;
+        }
+
+        for (auto& s : sinks_) {
+            s->write(buffer);
+            s->flush();
         }
     }
 }

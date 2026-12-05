@@ -6,13 +6,17 @@
 #include <cstdint>
 #include <queue>
 #include <format>
+#include <memory>
 #include <mutex>
 #include <thread>
 #include <string>
 #include <string_view>
 #include <utility>
+#include <vector>
 
 namespace keel {
+
+class sink;
 
 enum class log_level { trace, debug, info, warn, error, fatal };
 
@@ -22,6 +26,8 @@ public:
 
 	void set_level(log_level lv);
 	bool enabled(log_level lv) const;
+
+	void add_sink(std::unique_ptr<sink> s);
 
 	template <typename... Args>
 	void log(log_level lv, const char* file, int line,
@@ -51,6 +57,7 @@ private:
 	std::deque<std::string> queue_;
 	std::atomic<bool> stopping_{ false };
 	std::atomic<std::uint64_t> dropped_{ 0 };
+	std::vector<std::unique_ptr<sink>> sinks_;
 	std::thread backend_;   //必须最后声明
 };
 
