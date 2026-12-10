@@ -19,6 +19,7 @@ add_library(keel_core STATIC
     "src/core/thread_pool.cpp"
     "src/core/logger.cpp"
     "src/core/sink.cpp"
+    "src/core/block_pool.cpp"
 )
 target_include_directories(keel_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
 target_compile_options(keel_core PUBLIC
@@ -43,3 +44,7 @@ target_link_libraries(keel_tests PRIVATE keel_core)
 # ---- 日志压测 ----
 add_executable(keel_bench_logger "bench/logger_bench.cpp")
 target_link_libraries(keel_bench_logger PRIVATE keel_core)
+
+# ---- block pool bench ----
+add_executable(keel_bench_pool "bench/block_pool_bench.cpp")
+target_link_libraries(keel_bench_pool PRIVATE keel_core)
