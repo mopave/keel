@@ -20,7 +20,7 @@ static double bench_new_immediate(long long n) {
 		acc += p[0];
 		delete[] p;
 	}
-	const double r = per_op(t0, n);
+	const double r = per_op(t0, n * 2);
 	if (acc == 123456789) std::printf("");
 	return r;
 }
@@ -34,7 +34,7 @@ static double bench_pool_immediate(keel::block_pool& pool, long long n) {
 		acc += p[0];
 		pool.deallocate(p);
 	}
-	const double r = per_op(t0, n);
+	const double r = per_op(t0, n * 2);
 	if (acc == 123456789) std::printf("");
 	return r;
 }
