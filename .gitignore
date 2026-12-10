@@ -15,3 +15,7 @@ scratch/
 # 编译器中间产物
 *.obj
 *.exe
+
+# 运行时生成的日志（keel.exe 在工作目录下写 logs/）
+logs/
+*.log
