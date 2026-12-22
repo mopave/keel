@@ -48,3 +48,7 @@ target_link_libraries(keel_bench_logger PRIVATE keel_core)
 # ---- block pool bench ----
 add_executable(keel_bench_pool "bench/block_pool_bench.cpp")
 target_link_libraries(keel_bench_pool PRIVATE keel_core)
+
+# ---- block pool multithreaded bench ----
+add_executable(keel_bench_pool_mt "bench/block_pool_mt_bench.cpp")
+target_link_libraries(keel_bench_pool_mt PRIVATE keel_core)

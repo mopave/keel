@@ -2,6 +2,7 @@
 
 #include <cstddef>
 #include <vector>
+#include <mutex>
 
 namespace keel {
 
@@ -34,6 +35,30 @@ private:
 	std::size_t free_count_ = 0;    // 空闲链表里有多少块
 	node* free_list_ = nullptr;     // 空闲链表头
 	std::vector<void*> chunks_;     // 所有大块，析构时整块释放
+};
+
+class locked_block_pool {
+public:
+	explicit locked_block_pool(std::size_t block_size, std::size_t blocks_per_chunk = 1024)
+		: pool_(block_size, blocks_per_chunk) {
+	}
+
+	void* allocate() {
+		std::lock_guard<std::mutex> lock(mutex_);
+		return pool_.allocate();
+	}
+
+	void deallocate(void* p) {
+		std::lock_guard<std::mutex> lock(mutex_);
+		pool_.deallocate(p);
+	}
+
+	std::size_t block_count() const noexcept { return pool_.block_count(); }
+	std::size_t free_count() const noexcept { return pool_.free_count(); }
+
+private:
+	std::mutex mutex_;
+	block_pool pool_;
 };
 
 } // namespace keel
