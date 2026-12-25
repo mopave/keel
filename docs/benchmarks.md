@@ -7,6 +7,8 @@
 | 2026-11-30 | 线程池调度开销 | 比每任务一线程快 ~24x |
 | 2026-12-04 | 日志器：同步写盘 vs 异步批量 | 业务线程延迟降约 14.6x |
 | 2026-12-10 | 定长块内存池 vs new/delete | 分配释放快 7~8.5x |
+| 2026-12-23 | 多线程块池：全局锁版 | 4 线程锁争用，比 1 线程慢约 2 倍 |
+| 2026-12-25 | 多线程块池：每线程缓存版 | 4 线程比全局锁版快约 16.6x |
 
 ---
 
@@ -157,3 +159,30 @@
 **复现**：`cmake --build --preset x64-release --target keel_bench_pool_mt` → `cmd /c "out\build\x64\Release\keel_bench_pool_mt.exe"`
 
 **代码版本**：aa5849c
+
+
+## 2026-12-25 多线程块池：每线程缓存（sharded）
+
+**环境**：AMD Ryzen 9 8945HX / 31.8 GB / Windows 11 / MSVC Release
+**负载**：每线程 250000 次「分配-写-读-释放」，线程数 1 和 4；线程用 latch 就位后同时起跑
+**结果**（3 次中位）：
+
+| 场景 | 1 线程 | 4 线程 |
+|---|---|---|
+| new/delete | 11.25 ns/op | 3.49 ns/op |
+| locked_block_pool | 8.30 ns/op | 15.08 ns/op |
+| sharded_block_pool | 2.99 ns/op | 0.91 ns/op |
+
+3 次原始数据：
+- new 1T: 11.25 / 12.98 / 11.24；4T: 3.49 / 3.85 / 3.28
+- locked 1T: 7.31 / 8.30 / 8.54；4T: 15.08 / 15.65 / 14.09
+- sharded 1T: 2.99 / 2.91 / 3.59；4T: 0.91 / 0.83 / 1.05
+
+**结论**：
+1. sharded 4 线程 0.91 ns/op，比锁版 15.08 快约 16.6 倍；1 线程 2.99 vs 8.30，快约 2.8 倍
+2. sharded 4 线程比 1 线程吞吐提升约 3.3 倍；锁版 4 线程反而比 1 线程慢约 1.8 倍
+3. 正确性：distinct=1、blocks=16384；跨线程释放后 blocks 仍为 16384；线程退出后 100 块被复用（before=1024 after=1024）
+
+**复现**：`cmake --build --preset x64-release --target keel_bench_pool_tls` → `cmd /c "out\build\x64\Release\keel_bench_pool_tls.exe"`
+
+**代码版本**：da8cf07
