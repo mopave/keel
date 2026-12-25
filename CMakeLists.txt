@@ -20,6 +20,7 @@ add_library(keel_core STATIC
     "src/core/logger.cpp"
     "src/core/sink.cpp"
     "src/core/block_pool.cpp"
+    "src/core/sharded_block_pool.cpp"
 )
 target_include_directories(keel_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
 target_compile_options(keel_core PUBLIC
@@ -52,3 +53,7 @@ target_link_libraries(keel_bench_pool PRIVATE keel_core)
 # ---- block pool multithreaded bench ----
 add_executable(keel_bench_pool_mt "bench/block_pool_mt_bench.cpp")
 target_link_libraries(keel_bench_pool_mt PRIVATE keel_core)
+
+# ---- sharded block pool bench ----
+add_executable(keel_bench_pool_tls "bench/block_pool_tls_bench.cpp")
+target_link_libraries(keel_bench_pool_tls PRIVATE keel_core)
